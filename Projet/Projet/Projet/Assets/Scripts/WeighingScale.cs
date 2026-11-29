@@ -16,6 +16,8 @@ public class WeighingScale : MonoBehaviour
     [Tooltip("Weigh by the object's real size in the world: an object that grew with the house weighs more. " +
         "Use it for a plate that must agree with a real-size check, such as the padlock key.")]
     [SerializeField] bool weighRealSize = false;
+    [Tooltip("Weigh the required object all the time, without it being on this pad: for a gauge carried by the object itself.")]
+    [SerializeField] bool alwaysWeigh = false;
 
     [Header("Feedback")]
     [SerializeField] Renderer indicator;        // lamp / pad surface
@@ -148,7 +150,7 @@ public class WeighingScale : MonoBehaviour
         if (requiredObject == null) return;
 
         // Stay "on the pad" briefly after the trigger reports an exit, so physics jitter can't flip the state
-        onPad = overlaps > 0 || Time.time - exitTime < exitGraceTime;
+        onPad = alwaysWeigh || overlaps > 0 || Time.time - exitTime < exitGraceTime;
 
         float weight = onPad ? GetWeight() : 0f;
         onWeightChanged?.Invoke(weight);
