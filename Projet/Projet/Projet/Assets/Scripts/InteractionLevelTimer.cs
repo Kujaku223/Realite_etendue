@@ -11,9 +11,16 @@ public sealed class InteractionLevelTimer : MonoBehaviour
     [SerializeField, Min(0f)] float m_DurationSeconds = 300f;
     [SerializeField] VRFeedbackProfile m_FeedbackProfile;
     [SerializeField] XRBaseInputInteractor m_LeftController;
+    [Tooltip("Shows the frame rate in a second zone under the countdown.")]
+    [SerializeField] bool m_ShowFrameRate = true;
+
+    const float k_FrameRateRefresh = 0.5f;   // seconds averaged per reading, so the number stays readable
 
     GameObject m_Display;
     TextMeshProUGUI m_Label;
+    TextMeshProUGUI m_FrameRateLabel;
+    int m_FrameCount;
+    float m_FrameTime;
     float m_Remaining;
     float m_NextBind;
     int m_ShownSeconds = -1;
@@ -39,6 +46,7 @@ public sealed class InteractionLevelTimer : MonoBehaviour
             m_NextBind = Time.unscaledTime + 0.5f;
             BindWrist();
         }
+        UpdateFrameRate();
         if (m_Expired) return;
         // Freshly loaded levels begin their five minutes after the entry fade.
         if (!m_Started && GreenCubeWarp.IsTransitioning) return;
@@ -87,27 +95,64 @@ public sealed class InteractionLevelTimer : MonoBehaviour
         canvas.worldCamera = Camera.main;
         canvas.sortingOrder = 10;
 
+        m_Label = AddZone(root, "Countdown", 32f);
+        m_ShownSeconds = -1;
+        ShowTime();
+
+        if (m_ShowFrameRate)
+        {
+            // Same width as the countdown, just under it.
+            var zone = new GameObject("Frame Rate", typeof(RectTransform));
+            zone.layer = 5;
+            var zoneRect = zone.GetComponent<RectTransform>();
+            zoneRect.SetParent(root, false);
+            zoneRect.anchorMin = Vector2.zero;
+            zoneRect.anchorMax = new Vector2(1f, 0f);
+            zoneRect.pivot = new Vector2(0.5f, 1f);
+            zoneRect.anchoredPosition = new Vector2(0f, -6f);
+            zoneRect.sizeDelta = new Vector2(0f, 34f);
+            m_FrameRateLabel = AddZone(zoneRect, "Frame Rate Text", 22f);
+            m_FrameRateLabel.text = "-- FPS";
+            m_FrameCount = 0;
+            m_FrameTime = 0f;
+        }
+    }
+
+    // Dark panel filling the zone, with centred white text.
+    static TextMeshProUGUI AddZone(RectTransform zone, string textName, float fontSize)
+    {
         var background = new GameObject("Background", typeof(RectTransform), typeof(Image));
         background.layer = 5;
-        Stretch(background.GetComponent<RectTransform>(), root);
+        Stretch(background.GetComponent<RectTransform>(), zone);
         var image = background.GetComponent<Image>();
         image.color = new Color(0f, 0f, 0f, 0.8f);
         image.raycastTarget = false;
 
-        var text = new GameObject("Countdown", typeof(RectTransform), typeof(TextMeshProUGUI));
+        var text = new GameObject(textName, typeof(RectTransform), typeof(TextMeshProUGUI));
         text.layer = 5;
         var textRect = text.GetComponent<RectTransform>();
-        Stretch(textRect, root);
+        Stretch(textRect, zone);
         textRect.offsetMin = new Vector2(6f, 4f);
         textRect.offsetMax = new Vector2(-6f, -4f);
-        m_Label = text.GetComponent<TextMeshProUGUI>();
-        m_Label.font = TMP_Settings.defaultFontAsset;
-        m_Label.fontSize = 32f;
-        m_Label.alignment = TextAlignmentOptions.Center;
-        m_Label.color = Color.white;
-        m_Label.raycastTarget = false;
-        m_ShownSeconds = -1;
-        ShowTime();
+        var label = text.GetComponent<TextMeshProUGUI>();
+        label.font = TMP_Settings.defaultFontAsset;
+        label.fontSize = fontSize;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = Color.white;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    void UpdateFrameRate()
+    {
+        if (m_FrameRateLabel == null) return;
+        m_FrameCount++;
+        m_FrameTime += Time.unscaledDeltaTime;
+        if (m_FrameTime < k_FrameRateRefresh) return;
+        // Average over the interval; SetText formats without allocating a string each time.
+        m_FrameRateLabel.SetText("{0:0} FPS", m_FrameCount / m_FrameTime);
+        m_FrameCount = 0;
+        m_FrameTime = 0f;
     }
 
     static void Stretch(RectTransform rect, Transform parent)
