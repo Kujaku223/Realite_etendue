@@ -12232,6 +12232,10 @@ PrefabInstance:
       propertyPath: requiredObject
       value: 
       objectReference: {fileID: 274785332}
+    - target: {fileID: 3575513993636507341, guid: cb9e8c617e8964146b57bd25663e292a, type: 3}
+      propertyPath: m_AngleOuvert
+      value: -55
+      objectReference: {fileID: 0}
     - target: {fileID: 3740844612557175535, guid: cb9e8c617e8964146b57bd25663e292a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
