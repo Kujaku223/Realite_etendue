@@ -14,13 +14,14 @@ public sealed class PadlockUnlock : MonoBehaviour
     [SerializeField, Min(0.01f)] float m_OpeningSpeed = 140f;
 
     [Header("Key size")]
-    [Tooltip("Only a key of about this padlock's size opens it. Sizes are real world sizes, so a key that grew " +
-        "with the house must be shrunk back. A key without VRTwoHandScale is not checked.")]
+    [Tooltip("Only a key of the right size opens this padlock. A key carrying a gauge (WeighingScale) opens exactly " +
+        "when its gauge reads correct, so set the size on the key's gauge (Target Weight). A key without " +
+        "VRTwoHandScale is not checked.")]
     [SerializeField] bool m_RequireKeySize = true;
-    [Tooltip("Required key size divided by the padlock size (1 = same size, 0.5 = half). Each size is the " +
-        "diagonal of the object's collider box.")]
+    [Tooltip("Key without a gauge only: required key size divided by the padlock size (1 = same size). Each size " +
+        "is the diagonal of the object's collider box.")]
     [SerializeField, Min(0.01f)] float m_RequiredKeySizeRatio = 1f;
-    [Tooltip("Accepted gap around the required size (0.2 = ±20 %).")]
+    [Tooltip("Key without a gauge only: accepted gap around the required size (0.2 = ±20 %).")]
     [SerializeField, Range(0.01f, 0.5f)] float m_KeySizeTolerance = 0.2f;
 
     public UnityEvent onUnlocked = new UnityEvent();
@@ -88,6 +89,11 @@ public sealed class PadlockUnlock : MonoBehaviour
         // Sweeping through the right size while resizing does not count: the key must be set first.
         if (scaler.isScaling)
             return false;
+
+        // The key's own gauge is the reference: what the player reads is what opens the door.
+        var gauge = keyBody.GetComponentInChildren<WeighingScale>();
+        if (gauge != null)
+            return gauge.IsWeightCorrect;
 
         if (m_MeasuredKey != keyBody)
         {

@@ -46,6 +46,9 @@ public class WeighingScale : MonoBehaviour
     public UnityEvent<GameObject> onWrongObject; // fires when a different object lands on the pad
     public UnityEvent<float> onWeightChanged;    // hook up a UI text here
     public bool IsSolved => solved;              // used to compare states of the 3 scales
+    /// <summary>The required object's weight is within tolerance right now (no hold time). With the dial's
+    /// tolerance matched to its green zone, this is "the needle is in the green".</summary>
+    public bool IsWeightCorrect => requiredBody != null && Mathf.Abs(GetWeight() - targetWeight) <= tolerance;
 
     Rigidbody requiredBody;
     VRTwoHandScale requiredScaler;
