@@ -15,7 +15,14 @@ public class PorteVR_Balance : MonoBehaviour
     [SerializeField] UnityEvent m_QuandDeverrouillee;     // ex. son de "clic"
     [SerializeField] UnityEvent m_QuandEssaiVerrouillee;  // ex. son "verrouillé" quand le joueur essaie
 
+    [Header("Collisions")]
+    [Tooltip("Coupe les colliders de la porte tant qu'elle est ouverte ; ils reviennent dès qu'elle se referme. " +
+             "Ouverte, la porte ne peut donc plus être visée pour la refermer à la main.")]
+    [SerializeField] bool m_SansCollisionOuverte = true;
+
     XRSimpleInteractable m_Interactable;
+    Collider[] m_Colliders = System.Array.Empty<Collider>();
+    bool m_CollisionsCoupees;
     Quaternion m_RotationFermee;
     float m_Angle;
     bool m_Ouverte;
@@ -27,6 +34,8 @@ public class PorteVR_Balance : MonoBehaviour
     {
         m_Interactable = GetComponent<XRSimpleInteractable>();
         m_RotationFermee = transform.localRotation;
+        // Seulement les colliders actifs au départ : ceux désactivés exprès le restent.
+        m_Colliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), c => c.enabled);
     }
 
     void OnEnable() => m_Interactable.selectEntered.AddListener(OnSelected);
@@ -82,6 +91,15 @@ public class PorteVR_Balance : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Pas de collision tant que la porte est ouverte (ou s'ouvre) ; elles reviennent dès qu'elle se referme.
+        bool couper = m_SansCollisionOuverte && m_Ouverte;
+        if (couper != m_CollisionsCoupees)
+        {
+            m_CollisionsCoupees = couper;
+            foreach (var c in m_Colliders)
+                if (c != null) c.enabled = !couper;
+        }
+
         float cible = m_Ouverte ? m_AngleOuvert : 0f;
         bool mouvement = !Mathf.Approximately(m_Angle, cible);
         if (mouvement && (!m_EnMouvement || !Mathf.Approximately(cible, m_DerniereCible)))
