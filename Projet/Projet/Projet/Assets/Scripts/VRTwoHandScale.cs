@@ -52,6 +52,13 @@ public sealed class VRTwoHandScale : MonoBehaviour
     const float k_MaximumRearmRatio = 0.97f;
     bool m_AtMaximumScale;
 
+    /// <summary>The current size becomes the starting size again (multiplier 1), e.g. after a respawn.</summary>
+    internal void ResetStartingSize()
+    {
+        m_InitialWorldScale = transform.lossyScale;
+        m_AtMaximumScale = false;
+    }
+
     internal void ApplyInheritedScaleFactor(float factor)
     {
         if (factor > 0f && !float.IsInfinity(factor) && !float.IsNaN(factor))
